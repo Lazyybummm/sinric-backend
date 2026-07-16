@@ -126,4 +126,43 @@ async function pairingStatus(req, res) {
     }
 }
 
-module.exports = { register, heartbeat, updateState, generatePairingToken, pairingStatus };
+/**
+ * Reset device registration (admin function)
+ * Deletes device and allows re-registration
+ */
+async function resetDevice(req, res) {
+    try {
+        const { deviceId } = req.params;
+        const adminUserId = req.user.id; // Must be admin
+        
+        const device = await pool.query(
+            'SELECT id, device_id FROM devices WHERE device_id = $1',
+            [deviceId]
+        );
+        
+        if (device.rows.length === 0) {
+            return res.status(404).json({ error: 'Device not found' });
+        }
+        
+        // Delete device (cascade will handle device_states, device_capabilities, etc.)
+        await pool.query('DELETE FROM devices WHERE device_id = $1', [deviceId]);
+        
+        // Log admin action
+        await pool.query(
+            `INSERT INTO activity_logs (user_id, action, details)
+             VALUES ($1, $2, $3)`,
+            [adminUserId, 'admin_reset_device', { device_id: deviceId }]
+        );
+        
+        res.json({
+            message: 'Device reset successfully',
+            device_id: deviceId,
+            action: 'Device can now be re-registered'
+        });
+    } catch (error) {
+        console.error('Reset device error:', error);
+        res.status(500).json({ error: 'Failed to reset device' });
+    }
+}
+
+module.exports = { register, heartbeat, updateState, generatePairingToken, pairingStatus,resetDevice};

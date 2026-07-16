@@ -14,6 +14,10 @@ const alexaRoutes = require('./routes/alexaRoutes');
 const userinfoRoutes = require('./routes/userinfoRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 
+// NEW: admin/manager panel routes
+const adminAuthRoutes = require('./routes/adminAuthRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+
 function createApp() {
     const app = express();
 
@@ -36,6 +40,10 @@ function createApp() {
 
     // ---- New: Alexa Smart Home entry point ----
     app.use('/api/alexa', alexaRoutes);
+
+    // ---- New: Admin / manager panel ----
+    app.use('/api/admin/auth', adminAuthRoutes);
+    app.use('/api/admin', adminRoutes);
 
     app.use(errorHandler);
 
